@@ -1,3 +1,4 @@
+using LibraryManagement.Api.Features.BookCopies;
 using Microsoft.EntityFrameworkCore;
 
 namespace LibraryManagement.Api.Data;
@@ -7,8 +8,7 @@ namespace LibraryManagement.Api.Data;
 /// </summary>
 public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
-    // Сутності (DbSet<T>) додаються в задачах, наприклад:
-    // public DbSet<Hotel> Hotels => Set<Hotel>();
+    public DbSet<BookCopy> BookCopies => Set<BookCopy>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
