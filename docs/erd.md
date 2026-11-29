@@ -157,3 +157,7 @@ erDiagram
 | Loan | `UNIQUE (BookCopyId) WHERE ReturnedAt IS NULL`, `CHECK (DueAt > IssuedAt)` |
 | Fine | `UNIQUE (LoanId)`, `CHECK (Amount > 0)` |
 | Reservation | `UNIQUE (ReaderId, BookId) WHERE Status IN ('Waiting','ReadyForPickup')` |
+
+## Статус реалізації
+
+- **BookCopies** — реалізовано в задачі #23: таблиця `BookCopies` (Id PK, InventoryNumber `varchar(10)` UK, Condition `text` як рядок enum, Location `varchar(50)`). Поля `BookId`, `IsDeleted`, `DeletedAt`, `CreatedAt`, `UpdatedAt` додаються в наступних задачах (S4–S5) разом із зв'язком `Book → BookCopy`.
