@@ -1,4 +1,4 @@
-name: CI
+﻿name: CI
 
 on:
   pull_request:
@@ -39,4 +39,18 @@ jobs:
         run: dotnet build -c Release --no-restore
 
       - name: Test
-        run: dotnet test -c Release --no-build --verbosity normal
+        run: >
+          dotnet test -c Release --no-build --verbosity normal
+          --collect:"XPlat Code Coverage" --settings coverlet.runsettings
+
+      - name: Coverage report
+        run: |
+          dotnet tool restore
+          reportgenerator \
+            -reports:"**/coverage.cobertura.xml" \
+            -targetdir:"coveragereport" \
+            -reporttypes:"MarkdownSummary;MarkdownSummaryGithub" \
+            -assemblyfilters:"-*.Tests"
+
+      - name: Publish coverage summary
+        run: cat coveragereport/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY"
