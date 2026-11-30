@@ -1,4 +1,4 @@
-<Project>
+﻿<Project>
 
   <!--
     Central Package Management: версії всіх NuGet-пакетів задаються ТІЛЬКИ тут.
@@ -17,6 +17,7 @@
   </ItemGroup>
 
   <ItemGroup Label="Tests">
+    <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="10.9.0" />
     <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.12" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.10.1" />
     <PackageVersion Include="Respawn" Version="7.0.0" />
