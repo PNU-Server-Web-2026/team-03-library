@@ -46,7 +46,7 @@ jobs:
       - name: Coverage report
         run: |
           dotnet tool restore
-          reportgenerator \
+          dotnet reportgenerator \
             -reports:"**/coverage.cobertura.xml" \
             -targetdir:"coveragereport" \
             -reporttypes:"MarkdownSummary;MarkdownSummaryGithub" \
