@@ -1,5 +1,7 @@
 # Library Management API
 
+[![CI](https://github.com/PNU-Server-Web-2026/team-03-library/actions/workflows/ci.yml/badge.svg)](https://github.com/PNU-Server-Web-2026/team-03-library/actions/workflows/ci.yml)
+
 > **Технічне завдання проєкту:** [docs/TZ.md](docs/TZ.md) — що має бути реалізовано, бізнес-правила, етапи і критерії приймання.
 
 Командний навчальний проєкт з дисципліни **«Серверне вебпрограмування»**.
@@ -104,6 +106,10 @@ public class BooksApiTests(ApiFactory factory) : IntegrationTestBase(factory)
 ```
 
 Перший запуск довший, бо Docker завантажує образ PostgreSQL. У CI (GitHub Actions, `ubuntu-latest`) Docker уже є.
+
+### Покриття тестами
+
+У CI тести запускаються зі збором покриття (`coverlet.collector` → `XPlat Code Coverage`), а ReportGenerator публікує звіт у **Summary** кожного рана `build-and-test` (Actions → потрібний run → Summary вгорі сторінки). Папка `Migrations/` виключена зі збору — це згенерований код. Налаштування: `coverlet.runsettings`, інструмент `dotnet-reportgenerator-globaltool` у `.config/dotnet-tools.json`.
 
 ## Структура рішення
 
