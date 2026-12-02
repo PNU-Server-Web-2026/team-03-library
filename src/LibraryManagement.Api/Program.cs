@@ -2,6 +2,7 @@ using LibraryManagement.Api.Data;
 using LibraryManagement.Api.Features.BookCopies;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
+using LibraryManagement.Api.Common;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -36,6 +37,13 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
     app.MapScalarApiReference();
 }
+
+app.UseMiddleware<CorrelationIdMiddleware>();
+
+app.UseHttpsRedirection();
+
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapControllers();
 
