@@ -1,7 +1,7 @@
 using LibraryManagement.Api.Common;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
-using Moq;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace LibraryManagement.Api.Tests.Common;
 
@@ -16,7 +16,7 @@ public class CorrelationIdMiddlewareTests
         var context = new DefaultHttpContext();
         context.Request.Headers["X-Correlation-Id"] = correlationId;
 
-        var logger = Mock.Of<ILogger<CorrelationIdMiddleware>>();
+        var logger = NullLogger<CorrelationIdMiddleware>.Instance;
 
         var middleware = new CorrelationIdMiddleware(
             _ => Task.CompletedTask,
@@ -43,7 +43,7 @@ public class CorrelationIdMiddlewareTests
         // Arrange
         var context = new DefaultHttpContext();
 
-        var logger = Mock.Of<ILogger<CorrelationIdMiddleware>>();
+        var logger = NullLogger<CorrelationIdMiddleware>.Instance;
 
         var middleware = new CorrelationIdMiddleware(
             _ => Task.CompletedTask,
