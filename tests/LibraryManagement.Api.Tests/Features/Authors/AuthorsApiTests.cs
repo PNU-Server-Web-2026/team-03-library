@@ -51,7 +51,7 @@ public class AuthorsApiTests(WebApplicationFactory<Program> factory) : IClassFix
     [Fact]
     public async Task Put_WhenAuthorExists_UpdatesAndReturnsNoContent()
     {
-        var postResponse = await _client.PostAsJsonAsync("/api/authors", 
+        var postResponse = await _client.PostAsJsonAsync("/api/authors",
             new CreateAuthorRequest("Ivan", "Franko", 1856, "Ukraine"));
         var created = await postResponse.Content.ReadFromJsonAsync<AuthorResponse>();
         Assert.NotNull(created);
@@ -79,7 +79,7 @@ public class AuthorsApiTests(WebApplicationFactory<Program> factory) : IClassFix
     [Fact]
     public async Task Delete_WhenAuthorExists_ReturnsNoContentAndDeletes()
     {
-        var postResponse = await _client.PostAsJsonAsync("/api/authors", 
+        var postResponse = await _client.PostAsJsonAsync("/api/authors",
             new CreateAuthorRequest("Lesya", "Ukrainka", 1871, "Ukraine"));
         var created = await postResponse.Content.ReadFromJsonAsync<AuthorResponse>();
         Assert.NotNull(created);
@@ -101,28 +101,111 @@ public class AuthorsApiTests(WebApplicationFactory<Program> factory) : IClassFix
 
     [Fact]
     public async Task PutAndDelete_ConcurrentRequests_DoesNotReturnInternalServerError()
-{
-    var postResponse = await _client.PostAsJsonAsync("/api/authors", 
-        new CreateAuthorRequest("Concurrent", "Author", 2000, "Ukraine"));
-    var created = await postResponse.Content.ReadFromJsonAsync<AuthorResponse>();
-    Assert.NotNull(created);
-
-    var updateRequest = new UpdateAuthorRequest("Concurrent", "Updated", 2000, "Ukraine");
-
-    var putTask = _client.PutAsJsonAsync($"/api/authors/{created.Id}", updateRequest);
-    var deleteTask = _client.DeleteAsync($"/api/authors/{created.Id}");
-
-    var responses = await Task.WhenAll(putTask, deleteTask);
-
-    // перев, чи жоден із запитів не впав з 500 помилкою
-    foreach (var response in responses)
     {
-        Assert.NotEqual(HttpStatusCode.InternalServerError, response.StatusCode);
+        var postResponse = await _client.PostAsJsonAsync("/api/authors",
+            new CreateAuthorRequest("Concurrent", "Author", 2000, "Ukraine"));
+        var created = await postResponse.Content.ReadFromJsonAsync<AuthorResponse>();
+        Assert.NotNull(created);
 
-        Assert.True(
-            response.IsSuccessStatusCode || response.StatusCode == HttpStatusCode.NotFound,
-            $"Unexpected status code: {response.StatusCode}"
-        );
+        var updateRequest = new UpdateAuthorRequest("Concurrent", "Updated", 2000, "Ukraine");
+
+        var putTask = _client.PutAsJsonAsync($"/api/authors/{created.Id}", updateRequest);
+        var deleteTask = _client.DeleteAsync($"/api/authors/{created.Id}");
+
+        var responses = await Task.WhenAll(putTask, deleteTask);
+
+        foreach (var response in responses)
+        {
+            Assert.NotEqual(HttpStatusCode.InternalServerError, response.StatusCode);
+
+            Assert.True(
+                response.IsSuccessStatusCode || response.StatusCode == HttpStatusCode.NotFound,
+                $"Unexpected status code: {response.StatusCode}"
+            );
+        }
+    }
+
+    [Fact]
+    public async Task PutAndGet_ConcurrentRequests_NeverReturnMixedState()
+    {
+        var createResponse = await _client.PostAsJsonAsync(
+            "/api/authors",
+            new CreateAuthorRequest("InitialFirst", "InitialLast", 1900, "InitialCountry"));
+        var created = await createResponse.Content.ReadFromJsonAsync<AuthorResponse>();
+        Assert.NotNull(created);
+
+        var stateA = new UpdateAuthorRequest("FirstA", "LastA", 1111, "CountryA");
+        var stateB = new UpdateAuthorRequest("FirstB", "LastB", 2222, "CountryB");
+
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+
+        var putTaskA = Task.Run(async () =>
+        {
+            while (!cts.IsCancellationRequested)
+            {
+                var response = await _client.PutAsJsonAsync($"/api/authors/{created.Id}", stateA, cts.Token);
+                Assert.NotEqual(HttpStatusCode.InternalServerError, response.StatusCode);
+            }
+        }, cts.Token);
+
+        var putTaskB = Task.Run(async () =>
+        {
+            while (!cts.IsCancellationRequested)
+            {
+                var response = await _client.PutAsJsonAsync($"/api/authors/{created.Id}", stateB, cts.Token);
+                Assert.NotEqual(HttpStatusCode.InternalServerError, response.StatusCode);
+            }
+        }, cts.Token);
+
+        var readResponses = new List<AuthorResponse>();
+        var lockObj = new Lock();
+
+        var getTask = Task.Run(async () =>
+        {
+            while (!cts.IsCancellationRequested)
+            {
+                var response = await _client.GetAsync($"/api/authors/{created.Id}", cts.Token);
+                Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+                var dto = await response.Content.ReadFromJsonAsync<AuthorResponse>(cancellationToken: cts.Token);
+                if (dto is not null)
+                {
+                    lock (lockObj)
+                    {
+                        readResponses.Add(dto);
+                    }
+                }
+            }
+        }, cts.Token);
+
+        try
+        {
+            await Task.WhenAll(putTaskA, putTaskB, getTask);
+        }
+        catch (OperationCanceledException)
+        {
+            // Очікуване завершення циклу після таймауту
+        }
+
+        Assert.NotEmpty(readResponses);
+
+        foreach (var dto in readResponses)
+        {
+            var matchesA =
+                dto.FirstName == stateA.FirstName &&
+                dto.LastName == stateA.LastName &&
+                dto.BirthYear == stateA.BirthYear &&
+                dto.Country == stateA.Country;
+
+            var matchesB =
+                dto.FirstName == stateB.FirstName &&
+                dto.LastName == stateB.LastName &&
+                dto.BirthYear == stateB.BirthYear &&
+                dto.Country == stateB.Country;
+
+            Assert.True(
+                matchesA || matchesB,
+                $"Mixed state detected: FirstName={dto.FirstName}, LastName={dto.LastName}, BirthYear={dto.BirthYear}, Country={dto.Country}");
         }
     }
 }
