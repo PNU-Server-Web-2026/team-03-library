@@ -1,7 +1,8 @@
 using LibraryManagement.Api.Data;
 using LibraryManagement.Api.Features.BookCopies;
-using Microsoft.EntityFrameworkCore;
 using LibraryManagement.Api.Features.Cors;
+using Microsoft.EntityFrameworkCore;
+using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddCorsFeature(builder.Configuration);
