@@ -13,7 +13,10 @@ public sealed class BookCopyConfiguration : IEntityTypeConfiguration<BookCopy>
 {
     public void Configure(EntityTypeBuilder<BookCopy> builder)
     {
-        builder.ToTable("BookCopies");
+        builder.ToTable("BookCopies", t =>
+            t.HasCheckConstraint(
+                "CK_BookCopies_InventoryNumber_Format",
+                "\"InventoryNumber\" ~ '^INV-[0-9]{6}$'"));
 
         builder.HasKey(c => c.Id);
 

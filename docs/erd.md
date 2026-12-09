@@ -59,7 +59,7 @@ erDiagram
     BookCopy {
         int Id PK
         int BookId FK "NOT NULL → Book, Restrict"
-        string InventoryNumber UK "NOT NULL, INV-000123, унікальний серед усіх (і списаних)"
+        string InventoryNumber UK "NOT NULL, INV-000123, унікальний серед усіх (і списаних), CHECK формат ^INV-[0-9]{6}$"
         string Condition "enum як рядок: New, Good, Worn, Damaged"
         string Location "NOT NULL, ≤ 50, шафа/полиця"
         bool IsDeleted "soft delete"
@@ -152,7 +152,7 @@ erDiagram
 |---|---|
 | Genre | `UNIQUE (Name)` |
 | Book | `UNIQUE (Isbn)`, `CHECK (Pages BETWEEN 1 AND 10000)`, `CHECK (PublishYear >= 1450)` |
-| BookCopy | `UNIQUE (InventoryNumber)` (без фільтра, включно зі списаними) |
+| BookCopy | `UNIQUE (InventoryNumber)` (без фільтра, включно зі списаними), `CHECK (InventoryNumber ~ '^INV-[0-9]{6}$')` |
 | Reader | `UNIQUE (Email)`, `UNIQUE (CardNumber)`, `UNIQUE (UserId)` |
 | Loan | `UNIQUE (BookCopyId) WHERE ReturnedAt IS NULL`, `CHECK (DueAt > IssuedAt)` |
 | Fine | `UNIQUE (LoanId)`, `CHECK (Amount > 0)` |
@@ -160,4 +160,4 @@ erDiagram
 
 ## Статус реалізації
 
-- **BookCopies** — реалізовано в задачі #23: таблиця `BookCopies` (Id PK, InventoryNumber `varchar(10)` UK, Condition `text` як рядок enum, Location `varchar(50)`). Поля `BookId`, `IsDeleted`, `DeletedAt`, `CreatedAt`, `UpdatedAt` додаються в наступних задачах (S4–S5) разом із зв'язком `Book → BookCopy`.
+- **BookCopies** — реалізовано в задачі #23: таблиця `BookCopies` (Id PK, InventoryNumber `varchar(10)` UK + CHECK `^INV-[0-9]{6}$`, Condition `text` як рядок enum, Location `varchar(50)`). Поля `BookId`, `IsDeleted`, `DeletedAt`, `CreatedAt`, `UpdatedAt` додаються в наступних задачах (S4–S5) разом із зв'язком `Book → BookCopy`.

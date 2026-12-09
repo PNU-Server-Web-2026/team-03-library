@@ -48,7 +48,10 @@ namespace LibraryManagement.Api.Migrations
                     b.HasIndex("InventoryNumber")
                         .IsUnique();
 
-                    b.ToTable("BookCopies", (string)null);
+                    b.ToTable("BookCopies", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_BookCopies_InventoryNumber_Format", "\"InventoryNumber\" ~ '^INV-[0-9]{6}$'");
+                        });
                 });
 #pragma warning restore 612, 618
         }
