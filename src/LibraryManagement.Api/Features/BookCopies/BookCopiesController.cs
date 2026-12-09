@@ -1,19 +1,24 @@
+using LibraryManagement.Api.Common.Caching;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.OutputCaching;
 
 namespace LibraryManagement.Api.Features.BookCopies;
 
 /// <summary>
-/// CRUD фізичних екземплярів книг.
+/// CRUD для фізичних примірників книг.
 /// </summary>
 [ApiController]
 [Route("api/book-copies")]
 [Produces("application/json")]
-public class BookCopiesController(IBookCopyService service) : ControllerBase
+public class BookCopiesController(
+    IBookCopyService service,
+    IOutputCacheStore outputCacheStore) : ControllerBase
 {
     /// <summary>
-    /// GET /api/book-copies — усі екземпляри.
+    /// GET /api/book-copies — усі примірники.
     /// </summary>
     [HttpGet]
+    [OutputCache(PolicyName = OutputCachePolicies.BookCopiesList)]
     [ProducesResponseType<IReadOnlyList<BookCopyResponse>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<BookCopyResponse>>> GetAll(
         CancellationToken cancellationToken)
@@ -23,7 +28,7 @@ public class BookCopiesController(IBookCopyService service) : ControllerBase
     }
 
     /// <summary>
-    /// GET /api/book-copies/{id} — екземпляр за Id.
+    /// GET /api/book-copies/{id} — примірник за Id.
     /// </summary>
     [HttpGet("{id:int}")]
     [ProducesResponseType<BookCopyResponse>(StatusCodes.Status200OK)]
@@ -36,7 +41,7 @@ public class BookCopiesController(IBookCopyService service) : ControllerBase
     }
 
     /// <summary>
-    /// POST /api/book-copies — створити екземпляр.
+    /// POST /api/book-copies — створити примірник.
     /// </summary>
     [HttpPost]
     [ProducesResponseType<BookCopyResponse>(StatusCodes.Status201Created)]
@@ -44,11 +49,12 @@ public class BookCopiesController(IBookCopyService service) : ControllerBase
         CreateBookCopyRequest request, CancellationToken cancellationToken)
     {
         var created = await service.CreateAsync(request, cancellationToken);
+        await outputCacheStore.EvictByTagAsync(OutputCachePolicies.BookCopiesTag, cancellationToken);
         return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
     }
 
     /// <summary>
-    /// PUT /api/book-copies/{id} — оновити екземпляр.
+    /// PUT /api/book-copies/{id} — оновити примірник.
     /// </summary>
     [HttpPut("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -57,11 +63,17 @@ public class BookCopiesController(IBookCopyService service) : ControllerBase
         int id, UpdateBookCopyRequest request, CancellationToken cancellationToken)
     {
         var updated = await service.UpdateAsync(id, request, cancellationToken);
-        return updated ? NoContent() : NotFound();
+        if (!updated)
+        {
+            return NotFound();
+        }
+
+        await outputCacheStore.EvictByTagAsync(OutputCachePolicies.BookCopiesTag, cancellationToken);
+        return NoContent();
     }
 
     /// <summary>
-    /// DELETE /api/book-copies/{id} — видалити екземпляр.
+    /// DELETE /api/book-copies/{id} — видалити примірник.
     /// </summary>
     [HttpDelete("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -69,6 +81,12 @@ public class BookCopiesController(IBookCopyService service) : ControllerBase
     public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
     {
         var deleted = await service.DeleteAsync(id, cancellationToken);
-        return deleted ? NoContent() : NotFound();
+        if (!deleted)
+        {
+            return NotFound();
+        }
+
+        await outputCacheStore.EvictByTagAsync(OutputCachePolicies.BookCopiesTag, cancellationToken);
+        return NoContent();
     }
 }
