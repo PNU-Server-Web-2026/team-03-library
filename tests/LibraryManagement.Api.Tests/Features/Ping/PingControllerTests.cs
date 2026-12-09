@@ -1,4 +1,4 @@
-using System.Reflection;
+﻿using System.Reflection;
 using LibraryManagement.Api.Features.Ping;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Time.Testing;
@@ -7,7 +7,7 @@ namespace LibraryManagement.Api.Tests.Features.Ping;
 
 /// <summary>
 /// Unit-тести контролера Ping: час береться з інжектованого TimeProvider,
-/// який у тестах підміняється на FakeTimeProvider.
+/// тому в тестах підміняємо його на FakeTimeProvider.
 /// </summary>
 public class PingControllerTests
 {
@@ -20,7 +20,8 @@ public class PingControllerTests
 
         var utc = GetUtc(controller.Get());
 
-        Assert.Equal(start, utc);
+        Assert.Equal(start.UtcDateTime, utc);
+        Assert.Equal(DateTimeKind.Utc, utc.Kind);
     }
 
     [Fact]
@@ -33,14 +34,15 @@ public class PingControllerTests
 
         var utc = GetUtc(controller.Get());
 
-        Assert.Equal(fakeTime.GetUtcNow(), utc);
+        Assert.Equal(fakeTime.GetUtcNow().UtcDateTime, utc);
+        Assert.Equal(DateTimeKind.Utc, utc.Kind);
     }
 
-    private static DateTimeOffset GetUtc(IActionResult result)
+    private static DateTime GetUtc(IActionResult result)
     {
         var ok = Assert.IsType<OkObjectResult>(result);
         var utcProperty = ok.Value!.GetType().GetProperty("utc", BindingFlags.Public | BindingFlags.Instance);
         Assert.NotNull(utcProperty);
-        return Assert.IsType<DateTimeOffset>(utcProperty.GetValue(ok.Value));
+        return Assert.IsType<DateTime>(utcProperty.GetValue(ok.Value));
     }
 }

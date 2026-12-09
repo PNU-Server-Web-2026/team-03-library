@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 
 namespace LibraryManagement.Api.Features.Ping;
 
@@ -13,5 +13,5 @@ public class PingController(TimeProvider timeProvider) : ControllerBase
     /// GET /api/ping — повертає "pong" і поточний час UTC.
     /// </summary>
     [HttpGet]
-    public IActionResult Get() => Ok(new { message = "pong", utc = timeProvider.GetUtcNow() });
+    public IActionResult Get() => Ok(new { message = "pong", utc = timeProvider.GetUtcNow().UtcDateTime });
 }

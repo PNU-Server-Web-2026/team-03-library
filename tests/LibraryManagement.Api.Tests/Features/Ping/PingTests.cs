@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Http.Json;
 
 namespace LibraryManagement.Api.Tests.Features.Ping;
@@ -16,6 +16,7 @@ public class PingTests(ApiFactory factory) : IntegrationTestBase(factory)
         var body = await response.Content.ReadFromJsonAsync<PingResponse>();
         Assert.NotNull(body);
         Assert.Equal("pong", body.Message);
+        Assert.Equal(DateTimeKind.Utc, body.Utc.Kind);
     }
 
     private sealed record PingResponse(string Message, DateTime Utc);
