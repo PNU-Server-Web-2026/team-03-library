@@ -17,7 +17,7 @@ builder.Services.AddOpenApi(options =>
         document.Info.Title = "Library Management API";
         document.Info.Version = "v1";
         document.Info.Description =
-            "API для керування бібліотекою та читачами.";
+            "API для керування бібліотекою та книгами.";
 
         return Task.CompletedTask;
     });
